@@ -1,5 +1,6 @@
 export interface Env {
   NIP05: KVNamespace;
+  CLAIM_LIMIT?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
 const NAME_KEY = (name: string) => `name:${name}`;
@@ -19,16 +20,28 @@ export async function claimName(kv: KVNamespace, name: string, pubkey: string): 
     kv.get(PUBKEY_KEY(pubkey)),
   ]);
   if (existingPubkey !== null) throw new ClaimError('name_taken', 'Name is already claimed');
-  if (existingName !== null) throw new ClaimError('pubkey_taken', `This pubkey already owns "${existingName}"`);
+  if (existingName !== null) throw new ClaimError('pubkey_taken', `This pubkey already owns "${existingName}"`, existingName);
   await Promise.all([
     kv.put(NAME_KEY(name), pubkey),
     kv.put(PUBKEY_KEY(pubkey), name),
   ]);
 }
 
+export async function releaseName(kv: KVNamespace, name: string, pubkey: string): Promise<void> {
+  const [existingPubkey, existingName] = await Promise.all([
+    kv.get(NAME_KEY(name)),
+    kv.get(PUBKEY_KEY(pubkey)),
+  ]);
+  if (existingPubkey !== pubkey) throw new ClaimError('not_owner', 'This name belongs to a different key');
+  await kv.delete(NAME_KEY(name));
+  if (existingName === name) await kv.delete(PUBKEY_KEY(pubkey));
+}
+
 export class ClaimError extends Error {
-  constructor(public readonly code: string, message: string) {
+  public readonly owned?: string;
+  constructor(public readonly code: string, message: string, owned?: string) {
     super(message);
     this.name = 'ClaimError';
+    this.owned = owned;
   }
 }

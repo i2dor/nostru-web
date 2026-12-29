@@ -44,4 +44,10 @@ describe('handleProfile', () => {
     await handleProfile(req('alice'), ENV);
     expect(mockLookupName).toHaveBeenCalledWith(ENV.NIP05, 'alice');
   });
+
+  it('HTML guards website with http(s) protocol check', async () => {
+    mockLookupName.mockResolvedValue(PUBKEY);
+    const html = await (await handleProfile(req('alice'), ENV)).text();
+    expect(html).toContain('^https?:');
+  });
 });

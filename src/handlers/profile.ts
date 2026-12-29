@@ -120,7 +120,7 @@ function profileHtml(name: string, pubkey: string): string {
       bio.textContent = meta.about;
       bio.style.display = '';
     }
-    if (meta.website) {
+    if (meta.website && /^https?:\\/\\//.test(meta.website)) {
       var ws = document.getElementById('website');
       ws.textContent = meta.website.replace(/^https?:\\/\\//, '');
       ws.href = meta.website;

@@ -21,4 +21,24 @@ describe('handleLanding', () => {
     expect(text).toContain('name');
     expect(text).toContain('pubkey');
   });
+
+  it('HTML does not contain inp-pubkey input', async () => {
+    const res = await handleLanding();
+    const text = await res.text();
+    expect(text).not.toContain('inp-pubkey');
+  });
+
+  it('HTML contains Nostr extension guidance', async () => {
+    const res = await handleLanding();
+    const text = await res.text();
+    expect(text).toContain('Nostr extension');
+    expect(text).toContain('window.nostr');
+  });
+
+  it('HTML uses window.nostr.signEvent for claim', async () => {
+    const res = await handleLanding();
+    const text = await res.text();
+    expect(text).toContain('signEvent');
+    expect(text).toContain('getPublicKey');
+  });
 });

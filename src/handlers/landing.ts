@@ -148,7 +148,7 @@ const HTML = `<!doctype html>
     <h2>What is this</h2>
     <p>
       Claim a free <span class="highlight">name@nostru.net</span> Nostr identity (NIP-05).
-      Enter your chosen name and your Nostr public key (hex). No email, no account.
+      Your public key is fetched automatically from your Nostr extension. No email, no account.
     </p>
     <p>
       Works with any Nostr client. Open source.
@@ -165,11 +165,6 @@ const HTML = `<!doctype html>
       <label for="inp-name">name (a-z, 0-9, hyphens, underscores)</label>
       <input id="inp-name" type="text" placeholder="satoshi" maxlength="30" autocomplete="off" spellcheck="false">
       <div class="avail-hint" id="avail-hint"></div>
-    </div>
-
-    <div>
-      <label for="inp-pubkey">public key (64-char hex)</label>
-      <input id="inp-pubkey" type="text" placeholder="a3d9..." maxlength="64" autocomplete="off" spellcheck="false">
     </div>
 
     <div class="row">
@@ -199,20 +194,18 @@ const HTML = `<!doctype html>
 
 <script>
 (function () {
-  const $ = id => document.getElementById(id);
-  const inpName   = $('inp-name');
-  const inpPubkey = $('inp-pubkey');
-  const btnClaim  = $('btn-claim');
-  const claimSt   = $('claim-status');
-  const availHint = $('avail-hint');
-  const inpLookup = $('inp-lookup');
-  const btnLookup = $('btn-lookup');
-  const lookupSt  = $('lookup-status');
+  var $ = function(id) { return document.getElementById(id); };
+  var inpName  = $('inp-name');
+  var btnClaim = $('btn-claim');
+  var claimSt  = $('claim-status');
+  var availHint = $('avail-hint');
+  var inpLookup = $('inp-lookup');
+  var btnLookup = $('btn-lookup');
+  var lookupSt  = $('lookup-status');
 
-  const NAME_RE   = /^[a-z0-9][a-z0-9_-]{0,28}[a-z0-9]$|^[a-z0-9]$/;
-  const PUBKEY_RE = /^[0-9a-f]{64}$/;
+  var NAME_RE = /^[a-z0-9][a-z0-9_-]{0,28}[a-z0-9]$|^[a-z0-9]$/;
 
-  let checkTimer = null;
+  var checkTimer = null;
 
   function setStatus(el, type, text) {
     el.className = 'status ' + type;
@@ -220,22 +213,20 @@ const HTML = `<!doctype html>
   }
 
   function updateClaimBtn() {
-    const nameOk   = NAME_RE.test(inpName.value);
-    const pubkeyOk = PUBKEY_RE.test(inpPubkey.value) && inpPubkey.value !== '0'.repeat(64);
-    btnClaim.disabled = !(nameOk && pubkeyOk);
+    btnClaim.disabled = !NAME_RE.test(inpName.value);
   }
 
-  inpName.addEventListener('input', () => {
+  inpName.addEventListener('input', function() {
     updateClaimBtn();
     availHint.className = 'avail-hint';
     availHint.textContent = '';
     clearTimeout(checkTimer);
-    const name = inpName.value;
+    var name = inpName.value;
     if (!NAME_RE.test(name)) return;
-    checkTimer = setTimeout(async () => {
+    checkTimer = setTimeout(async function() {
       try {
-        const r = await fetch('/check?name=' + encodeURIComponent(name));
-        const d = await r.json();
+        var r = await fetch('/check?name=' + encodeURIComponent(name));
+        var d = await r.json();
         if (d.available) {
           availHint.className = 'avail-hint avail-ok';
           availHint.textContent = name + '@nostru.net is available';
@@ -243,48 +234,83 @@ const HTML = `<!doctype html>
           availHint.className = 'avail-hint avail-no';
           availHint.textContent = name + '@nostru.net is taken or reserved';
         }
-      } catch { availHint.textContent = ''; }
+      } catch (e) { availHint.textContent = ''; }
     }, 400);
   });
 
-  inpPubkey.addEventListener('input', updateClaimBtn);
+  async function sha256hex(text) {
+    var bytes = new TextEncoder().encode(text);
+    var buf = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
 
-  btnClaim.addEventListener('click', async () => {
+  btnClaim.addEventListener('click', async function() {
+    if (!window.nostr) {
+      setStatus(claimSt, 'err', 'You need a Nostr extension, such as Nostru. In Nostru, open Settings, Connected sites, turn on Sign in to websites with Nostru, then reload this page.');
+      return;
+    }
     btnClaim.disabled = true;
-    claimSt.className = 'status info';
-    claimSt.textContent = 'Claiming...';
+    setStatus(claimSt, 'info', 'Claiming...');
     try {
-      const r = await fetch('/claim', {
+      var pubkey;
+      try {
+        pubkey = await window.nostr.getPublicKey();
+      } catch (e) {
+        setStatus(claimSt, 'err', (e && e.message) || 'Could not get public key');
+        btnClaim.disabled = false;
+        return;
+      }
+      var body = JSON.stringify({ name: inpName.value, pubkey: pubkey });
+      var payloadHash = await sha256hex(body);
+      var claimUrl = location.origin + '/claim';
+      var eventTemplate = {
+        kind: 27235,
+        created_at: Math.floor(Date.now() / 1000),
+        tags: [['u', claimUrl], ['method', 'POST'], ['payload', payloadHash]],
+        content: '',
+      };
+      var signedEvent;
+      try {
+        signedEvent = await window.nostr.signEvent(eventTemplate);
+      } catch (e) {
+        setStatus(claimSt, 'err', (e && e.message) || 'Signature refused');
+        btnClaim.disabled = false;
+        return;
+      }
+      var r = await fetch('/claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: inpName.value, pubkey: inpPubkey.value }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Nostr ' + btoa(JSON.stringify(signedEvent)),
+        },
+        body: body,
       });
-      const d = await r.json();
+      var d = await r.json();
       if (r.ok) {
         setStatus(claimSt, 'ok', 'Claimed! Your identity: ' + d.name + '@nostru.net');
       } else {
         setStatus(claimSt, 'err', d.error || 'Something went wrong');
         btnClaim.disabled = false;
       }
-    } catch {
+    } catch (e) {
       setStatus(claimSt, 'err', 'Network error');
       btnClaim.disabled = false;
     }
   });
 
-  btnLookup.addEventListener('click', async () => {
-    const name = inpLookup.value.trim();
+  btnLookup.addEventListener('click', async function() {
+    var name = inpLookup.value.trim();
     if (!name) return;
     setStatus(lookupSt, 'info', 'Looking up...');
     try {
-      const r = await fetch('/.well-known/nostr.json?name=' + encodeURIComponent(name));
-      const d = await r.json();
+      var r = await fetch('/.well-known/nostr.json?name=' + encodeURIComponent(name));
+      var d = await r.json();
       if (r.ok && d.names && d.names[name]) {
         setStatus(lookupSt, 'ok', name + '@nostru.net -> ' + d.names[name]);
       } else {
         setStatus(lookupSt, 'err', name + '@nostru.net is not claimed');
       }
-    } catch {
+    } catch (e) {
       setStatus(lookupSt, 'err', 'Network error');
     }
   });

@@ -69,9 +69,20 @@ describe('router', () => {
     expect(res.status).toBe(404);
   });
 
+  it('routes DELETE /claim to claim handler', async () => {
+    await worker.fetch(req('/claim', 'DELETE'), ENV);
+    expect(mockClaim).toHaveBeenCalledOnce();
+  });
+
   it('returns 204 with CORS headers for OPTIONS preflight', async () => {
     const res = await worker.fetch(req('/claim', 'OPTIONS'), ENV);
     expect(res.status).toBe(204);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it('OPTIONS includes DELETE and Authorization in CORS headers', async () => {
+    const res = await worker.fetch(req('/claim', 'OPTIONS'), ENV);
+    expect(res.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
+    expect(res.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
   });
 });

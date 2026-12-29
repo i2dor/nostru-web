@@ -14,3 +14,11 @@ routes = [
 binding = "NIP05"
 id = "8e4b837c5141436ba013a341f41498ed"
 preview_id = "3f83a95b2a444c34b63966c497d5cadb"
+
+[[ratelimits]]
+name = "CLAIM_LIMIT"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 10
+period = 60
