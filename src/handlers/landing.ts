@@ -211,6 +211,7 @@ export function landingHtml(latest: Latest | null, now = Date.now()): string {
   <a href="https://github.com/i2dor/nostru">GitHub</a>
   <a href="https://github.com/i2dor/nostru/releases">All versions</a>
   <a href="https://github.com/nostr-protocol/nips/blob/master/05.md">NIP-05</a>
+  <a href="/nostru">nostru@nostru.net</a>
   <a href="/admin">admin@nostru.net</a>
   <span>No ads, no tracking.</span>
 </div></footer>

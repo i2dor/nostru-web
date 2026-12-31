@@ -11,9 +11,9 @@ const problem = (reason: string, status: number) => answer(JSON.stringify({ stat
 // The Lightning address name@nostru.net (LUD-16): whoever pays gets the answer of the wallet behind it, and then deals
 // with that wallet alone. No money and no invoice passes through here.
 export async function handleLnurlp(name: string): Promise<Response> {
-  const own = OWN_NAMES.get(name.toLowerCase());
-  if (!own) return problem('No such Lightning address', 404);
-  const [user, host] = own.lightning.split('@');
+  const lightning = OWN_NAMES.get(name.toLowerCase())?.lightning;
+  if (!lightning) return problem('No such Lightning address', 404);
+  const [user, host] = lightning.split('@');
   try {
     const res = await fetch(`https://${host}/.well-known/lnurlp/${user}`, { signal: AbortSignal.timeout(WAIT_MS) });
     const text = await res.text();

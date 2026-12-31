@@ -5,12 +5,18 @@ import { lookupName, type Env } from './kv';
 import { NAME_RESERVED, validatePubkey } from './validate';
 
 describe('the names of the site itself', () => {
-  it('are reserved, have a real key and a Lightning address', () => {
+  it('are reserved, have a real key, and a Lightning address or none', () => {
     for (const [name, { pubkey, lightning }] of OWN_NAMES) {
       expect(NAME_RESERVED.has(name)).toBe(true);
       expect(validatePubkey(pubkey)).toBeNull();
-      expect(lightning).toMatch(/^[a-z0-9_.-]+@[a-z0-9.-]+\.[a-z]+$/);
+      if (lightning !== undefined) expect(lightning).toMatch(/^[a-z0-9_.-]+@[a-z0-9.-]+\.[a-z]+$/);
     }
+  });
+
+  it('gives nostru to the public profile of Nostru', async () => {
+    const kv = { get: () => Promise.resolve(null) } as unknown as Env['NIP05'];
+    const pubkey = await lookupName(kv, 'nostru');
+    expect(npubEncode(pubkey!)).toBe('npub1aasr3th55hx2deupvjtlha3e5yrev3wglfupcjclh6tgewv7j0nsgvglre');
   });
 
   it('gives admin to the maker of Nostru, whatever the store says', async () => {

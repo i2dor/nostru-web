@@ -24,7 +24,7 @@ describe('handleLnurlp', () => {
 
   it('knows no other name, and asks nobody about it', async () => {
     const ask = wallet(BLINK);
-    for (const name of ['alice', 'constructor', '']) expect((await handleLnurlp(name)).status).toBe(404);
+    for (const name of ['alice', 'constructor', 'nostru', '']) expect((await handleLnurlp(name)).status).toBe(404);
     expect(ask).not.toHaveBeenCalled();
   });
 
