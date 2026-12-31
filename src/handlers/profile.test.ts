@@ -45,9 +45,20 @@ describe('handleProfile', () => {
     expect(mockLookupName).toHaveBeenCalledWith(ENV.NIP05, 'alice');
   });
 
-  it('HTML guards website with http(s) protocol check', async () => {
+  it('runs only the script of nostru.net, in no frame of another site', async () => {
     mockLookupName.mockResolvedValue(PUBKEY);
-    const html = await (await handleProfile(req('alice'), ENV)).text();
-    expect(html).toContain('^https?:');
+    for (const name of ['alice', 'BAD<b>']) {
+      const res = await handleProfile(req(name), ENV);
+      const rules = res.headers.get('Content-Security-Policy');
+      expect(rules).toContain("script-src 'self'");
+      expect(rules).toContain("frame-ancestors 'none'");
+      const html = await res.text();
+      expect(html).not.toMatch(/<script>|<b>| on[a-z]+=/);
+    }
+  });
+
+  it('offers a free name on the first page', async () => {
+    mockLookupName.mockResolvedValue(null);
+    expect(await (await handleProfile(req('nobody'), ENV)).text()).toContain('href="/?claim=nobody"');
   });
 });

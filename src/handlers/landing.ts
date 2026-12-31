@@ -1,331 +1,213 @@
-const HTML = `<!doctype html>
+import { latestVersion, RELEASES, type Latest } from '../lib/latest';
+import { PAGE_HEADERS } from '../lib/safe';
+
+const STYLE = `
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{color-scheme:dark;--bg:#0d0d0f;--raised:#18181b;--line:#2a2a30;--text:#e9e9ec;--soft:#a5a5ae;--accent:#a78bfa;--fill:#6d28d9;--good:#4ade80;--bad:#f87171;
+  --mono:'JetBrains Mono','Fira Mono','Cascadia Code',ui-monospace,Menlo,monospace;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);overflow-x:clip}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wide{width:min(1080px,100% - 2.5rem);margin-inline:auto}
+header .wide{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;padding-block:1.1rem}
+.logo{font:700 1.15rem var(--mono);color:var(--accent);letter-spacing:-.02em;margin-right:auto}
+nav{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+nav a{color:var(--soft);text-decoration:none;font-size:.95rem;padding:.5rem 0}
+nav a:hover{color:var(--text)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(2rem,5vw,4rem);align-items:center;padding-block:clamp(2rem,6vw,4.5rem)}
+h1{font:700 clamp(2rem,5vw,3rem)/1.08 var(--mono);letter-spacing:-.04em;text-wrap:balance}
+h2{font:700 clamp(1.4rem,3vw,1.75rem)/1.2 var(--mono);letter-spacing:-.03em;text-wrap:balance}
+h3{font-size:1.08rem;line-height:1.35}
+.hero p{margin-top:1.1rem;max-width:34rem}
+.soft{color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.6rem}
+.btn,button{display:inline-flex;align-items:center;min-height:44px;padding:.6rem 1.2rem;border-radius:8px;border:1px solid var(--fill);background:var(--fill);color:#fff;font:600 .98rem var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover,button:hover{background:#7c3aed}
+.btn.plain{background:none;border-color:var(--line);color:var(--text)}
+.btn.plain:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.small{font-size:.9rem;color:var(--soft)}
+.view{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--raised);font-size:.8rem;line-height:1.5}
+.bar{display:flex;align-items:center;gap:.4rem;padding:.55rem .8rem;border-bottom:1px solid var(--line);color:var(--soft);font-size:.75rem}
+.bar i{width:.6rem;height:.6rem;border-radius:50%;background:var(--line)}
+.bar span{margin-left:.5rem;padding:.1rem .7rem;border-radius:99px;background:var(--bg);flex:1}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.paper{background:#f7f6f2;color:#26262b;padding:1.1rem}
+.paper b{display:block;font:700 1.05rem/1.25 Georgia,serif;margin-bottom:.6rem}
+.paper p{margin:0 0 .6rem;font-family:Georgia,serif}
+.paper mark{background:#d9c8ff;color:inherit;padding:.05em 0}
+.panel{padding:.9rem;display:grid;gap:.85rem;align-content:start}
+.panel h4{font-size:.8rem;color:var(--soft);font-weight:600}
+.said{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.55rem}
+.said em{width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;font:700 .7rem var(--sans);color:#fff}
+.said b{display:block}
+.said q{display:block;border-left:2px solid var(--accent);padding-left:.5rem;color:var(--soft);quotes:none}
+.box{border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;color:var(--soft)}
+.band{border-top:1px solid var(--line);padding-block:clamp(2.5rem,6vw,4.25rem)}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.25rem clamp(1.5rem,5vw,4rem);margin-top:2rem}
+.four p{margin-top:.4rem;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,5vw,4rem)}
+ol{margin-top:1.4rem;padding-left:1.4rem;display:grid;gap:1rem}
+ol li::marker{color:var(--accent);font-weight:700}
+.two p{margin-top:.8rem;max-width:36rem}
+code{font:.88em var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:5px;padding:.1em .4em;overflow-wrap:anywhere}
+.sum{display:block;margin-top:.35rem;font:.8rem/1.5 var(--mono);color:var(--soft);overflow-wrap:anywhere}
+.never{border:1px solid #7f3b3b;border-radius:10px;padding:.9rem 1.1rem;margin-top:1.4rem}
+label{display:block;margin-bottom:.4rem;font-weight:600}
+.row{display:flex;gap:.6rem}
+.field{flex:1;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding-right:.8rem}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--soft);font:.92rem var(--mono)}
+input{width:100%;min-height:44px;border:0;background:none;color:var(--text);font:1rem var(--mono);padding:.6rem .3rem .6rem .8rem;outline:none}
+form,.ask{margin-top:1.5rem}
+.hint{min-height:1.6rem;margin-top:.35rem;font-size:.9rem}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.status{display:none;margin-top:.6rem;padding:.65rem .85rem;border:1px solid var(--line);border-radius:8px;font-size:.92rem;overflow-wrap:anywhere}
+.status.ok,.status.err,.status.info{display:block}
+.status.ok{border-color:var(--good)}.status.err{border-color:var(--bad)}.status.info{color:var(--soft)}
+.key{display:block;font:.8rem var(--mono);color:var(--soft)}
+ul{list-style:none;display:grid;gap:1rem;margin-top:1.5rem}
+ul b{display:block}
+ul span{color:var(--soft)}
+.facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem clamp(1.5rem,5vw,4rem)}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:.92rem}
+footer .wide{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;padding-block:1.6rem}
+footer a{color:var(--soft)}
+@media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.four,.facts{grid-template-columns:minmax(0,1fr)}.split{grid-template-columns:minmax(0,1fr)}.row{flex-wrap:wrap}.row button{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+`;
+
+export function landingHtml(latest: Latest | null): string {
+  const download = latest
+    ? `<a class="btn" href="${latest.url}">Download Nostru ${latest.version}</a>`
+    : `<a class="btn" href="${RELEASES}">Download the newest version</a>`;
+  const about = latest
+    ? `<p class="small">A zip file${latest.megabytes ? `, ${latest.megabytes} MB` : ''}, from GitHub.${latest.sha256
+      ? ` Its SHA-256, if you want to check it: <span class="sum">${latest.sha256}</span>`
+      : ` Its SHA-256 is <a href="${RELEASES}">on the page of the version</a>.`}</p>`
+    : `<p class="small">On that page, take the file that ends in <code>-chrome.zip</code>. Its SHA-256 stands next to it.</p>`;
+  return `<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>nostru.net - Nostr identity, yours</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg: #0d0d0f;
-      --surface: #18181b;
-      --border: #27272a;
-      --text: #e4e4e7;
-      --muted: #71717a;
-      --purple: #7c3aed;
-      --purple-dim: #4c1d95;
-      --green: #22c55e;
-      --red: #ef4444;
-      --mono: 'JetBrains Mono', 'Fira Mono', 'Cascadia Code', ui-monospace, monospace;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 14px;
-      line-height: 1.6;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      padding: 2rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: baseline;
-      gap: 1rem;
-    }
-
-    .logo {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--purple);
-      letter-spacing: -0.02em;
-    }
-
-    .tagline { color: var(--muted); font-size: 0.8rem; }
-
-    main {
-      flex: 1;
-      max-width: 640px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 3rem 2rem;
-      display: flex;
-      flex-direction: column;
-      gap: 3rem;
-    }
-
-    section { display: flex; flex-direction: column; gap: 1rem; }
-
-    h2 {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--muted);
-    }
-
-    p { color: var(--text); max-width: 52ch; }
-
-    .highlight { color: var(--purple); }
-
-    label { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 0.35rem; }
-
-    input[type="text"] {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 0.875rem;
-      padding: 0.6rem 0.75rem;
-      border-radius: 4px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input[type="text"]:focus { border-color: var(--purple); }
-
-    .row { display: flex; gap: 0.5rem; align-items: flex-end; }
-    .row input { flex: 1; }
-
-    button {
-      background: var(--purple);
-      color: #fff;
-      border: none;
-      font-family: var(--mono);
-      font-size: 0.875rem;
-      padding: 0.6rem 1.25rem;
-      border-radius: 4px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s;
-    }
-    button:hover { background: var(--purple-dim); }
-    button:disabled { opacity: 0.4; cursor: default; }
-
-    .status {
-      font-size: 0.75rem;
-      padding: 0.5rem 0.75rem;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      display: none;
-    }
-    .status.ok  { border-color: var(--green); color: var(--green); display: block; }
-    .status.err { border-color: var(--red);   color: var(--red);   display: block; }
-    .status.info { border-color: var(--border); color: var(--muted); display: block; }
-
-    .avail-ok  { color: var(--green); }
-    .avail-no  { color: var(--red); }
-    .avail-hint { font-size: 0.75rem; min-height: 1.1rem; }
-
-    .divider { border: none; border-top: 1px solid var(--border); }
-
-    footer {
-      padding: 1.5rem 2rem;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.75rem;
-      display: flex;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-    }
-    footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--text); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nostru, a Nostr client that lives in your browser</title>
+<meta name="description" content="Nostru is a free Chrome extension for Nostr: feed, private messages, comments on any web page, lives, zaps. With a free name@nostru.net.">
+<style>${STYLE}</style>
 </head>
 <body>
-
-<header>
+<header><div class="wide">
   <span class="logo">nostru.net</span>
-  <span class="tagline">Nostr identity, yours</span>
-</header>
+  <nav><a href="#install">Install</a><a href="#claim">Get a name</a><a href="#privacy">Privacy</a><a href="https://github.com/i2dor/nostru">GitHub</a></nav>
+</div></header>
 
 <main>
-  <section>
-    <h2>What is this</h2>
-    <p>
-      Claim a free <span class="highlight">name@nostru.net</span> Nostr identity (NIP-05).
-      Your public key is fetched automatically from your Nostr extension. No email, no account.
-    </p>
-    <p>
-      Works with any Nostr client. Open source.
-      Built for <a href="https://github.com/i2dor/nostru" style="color:var(--purple);text-decoration:none">Nostru</a>, the Nostr browser extension.
-    </p>
-  </section>
-
-  <hr class="divider">
-
-  <section>
-    <h2>Claim your identity</h2>
-
-    <div>
-      <label for="inp-name">name (a-z, 0-9, hyphens, underscores)</label>
-      <input id="inp-name" type="text" placeholder="satoshi" maxlength="30" autocomplete="off" spellcheck="false">
-      <div class="avail-hint" id="avail-hint"></div>
+<div class="wide hero">
+  <div>
+    <h1>Nostru, a Nostr client that lives in your browser</h1>
+    <p>A free Chrome extension. Read and post, write privately, talk about the web page in front of you, go live, send zaps.</p>
+    <p class="soft">Nostr is a network without an owner. Your account is a key that you hold, and it works in every Nostr app.</p>
+    <div class="acts"><a class="btn" href="#install">Install Nostru</a><a class="btn plain" href="https://github.com/i2dor/nostru">See the source</a></div>
+  </div>
+  <div class="view" role="img" aria-label="A drawing: a web page with a marked sentence at the left, and Nostru at the right with what two people said about that page">
+    <div class="bar"><i></i><i></i><i></i><span>a-page-you-read.example</span></div>
+    <div class="split">
+      <div class="paper"><b>The bread that needs two days</b><p>Most of the work is waiting. <mark>The dough does the rest by itself, if you leave it alone.</mark></p><p>Start in the evening, with flour, water and salt.</p></div>
+      <div class="panel">
+        <h4>On this page</h4>
+        <div class="said"><em style="background:#7c3aed">A</em><div><b>Ana</b><q>if you leave it alone</q>The hardest part, every time.</div></div>
+        <div class="said"><em style="background:#0f766e">M</em><div><b>Marco</b>18 hours in the cold works too.</div></div>
+        <div class="box">Write a comment...</div>
+      </div>
     </div>
+  </div>
+</div>
 
-    <div class="row">
-      <button id="btn-claim" disabled>Claim</button>
+<section class="band"><div class="wide">
+  <h2>What you can do with it</h2>
+  <div class="four">
+    <div><h3>All of Nostr, in one place</h3><p>Feed, articles, polls, pictures and videos, in the side panel or in a tab with two columns. Sign in to Nostr websites without giving them your key. Nostru starts simple and shows more when you want it.</p></div>
+    <div><h3>The web, with other people in it</h3><p>Comment on any page, mark its best sentence, and see what others said there. The comparing is done on your own computer, so relays do not learn which pages you open.</p></div>
+    <div><h3>Private messages and notes</h3><p>Messages, groups and files that only their readers can open. Notes to yourself with checklists and reminders, encrypted, on every computer where you use Nostru.</p></div>
+    <div><h3>Lives and bitcoin</h3><p>Go live straight from your computer, for up to 8 viewers at a time, with guests on your screen. Send zaps from your Lightning wallet. Receive Silent Payments: you give everyone the same address, and each payment lands on a different one on the blockchain.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="install"><div class="wide two">
+  <div>
+    <h2>Install it in three steps</h2>
+    <ol>
+      <li>Download the file and unzip it into a folder that you will keep. Chrome loads Nostru from there.</li>
+      <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> at the top right, press <strong>Load unpacked</strong> and choose that folder.</li>
+      <li>Nostru opens a page of its own: pin the icon, open the panel, then make an account or import your key.</li>
+    </ol>
+  </div>
+  <div>
+    <div class="acts" style="margin-top:0">${download}</div>
+    ${about}
+    <p class="small">Nostru is not in the Chrome Web Store yet, so Chrome asks for Developer mode.</p>
+    <p>When there is a new version, Nostru says so at the top. Press <strong>Update</strong> there, and your accounts stay.</p>
+    <p class="never"><strong>Never press Remove on the Nostru card.</strong> Chrome then deletes your accounts and payment keys. Keep a copy of your secret key somewhere else.</p>
+  </div>
+</div></section>
+
+<section class="band" id="claim"><div class="wide two">
+  <div>
+    <h2>A free name@nostru.net</h2>
+    <p>An address that people can remember, instead of a long key. It works in every Nostr app that knows NIP-05.</p>
+    <p>In Nostru, claim it right in your profile. With another Nostr extension, claim it here: the extension signs, and there is no email and no account.</p>
+    <div class="ask">
+      <label for="inp-name">The name you want</label>
+      <div class="row">
+        <div class="field"><input id="inp-name" type="text" placeholder="satoshi" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="avail-hint"><span>@nostru.net</span></div>
+        <button id="btn-claim" type="button" disabled>Claim</button>
+      </div>
+      <div class="hint" id="avail-hint" role="status"></div>
+      <div class="status" id="claim-status" role="status"></div>
     </div>
-
-    <div class="status" id="claim-status"></div>
-  </section>
-
-  <hr class="divider">
-
-  <section>
-    <h2>Look up an identity</h2>
-    <div class="row">
-      <input id="inp-lookup" type="text" placeholder="satoshi" maxlength="30" autocomplete="off" spellcheck="false">
-      <button id="btn-lookup">Look up</button>
+  </div>
+  <div>
+    <h2>Whose name is it?</h2>
+    <p>See the key and the latest posts behind a name.</p>
+    <div class="ask">
+      <label for="inp-lookup">Name</label>
+      <div class="row">
+        <div class="field"><input id="inp-lookup" type="text" placeholder="admin" maxlength="41" autocomplete="off" autocapitalize="none" spellcheck="false"><span>@nostru.net</span></div>
+        <button id="btn-lookup" type="button">Look up</button>
+      </div>
+      <div class="status" id="lookup-status" role="status"></div>
     </div>
-    <div class="status" id="lookup-status"></div>
-  </section>
+  </div>
+</div></section>
+
+<section class="band" id="privacy"><div class="wide">
+  <h2>What Nostru knows, and who else does</h2>
+  <ul class="facts">
+    <li><b>Nothing goes to its maker</b><span>No statistics, no ads, no account on a server of ours.</span></li>
+    <li><b>Your secret key stays with you</b><span>It is saved encrypted with your password. Or it stays on your phone, in a signer app such as Amber.</span></li>
+    <li><b>No access to websites at first</b><span>Chrome asks you when you turn on a function that needs it, such as comments on web pages. Turn it off, and the access is given back.</span></li>
+    <li><b>Relays see what relays always see</b><span>What you post is public, and each relay that you use sees your IP address. When you comment on a page, its address is public too.</span></li>
+    <li><b>In a live, two sides meet directly</b><span>The host and the viewers can see each other's IP address.</span></li>
+    <li><b>What nostru.net keeps</b><span>The name, the public key, when it was claimed, and whether that was done in Nostru or on this page.</span></li>
+  </ul>
+  <p style="margin-top:1.8rem"><a href="https://github.com/i2dor/nostru/blob/main/docs/privacy-policy.md">Read the whole privacy policy</a></p>
+</div></section>
 </main>
 
-<footer>
-  <a href="https://github.com/nostr-protocol/nostr/blob/master/nips/05.md">NIP-05 spec</a>
-  <a href="https://github.com/i2dor/nostru">Nostru extension</a>
-  <span>no ads, no tracking, no accounts</span>
-</footer>
-
-<script>
-(function () {
-  var $ = function(id) { return document.getElementById(id); };
-  var inpName  = $('inp-name');
-  var btnClaim = $('btn-claim');
-  var claimSt  = $('claim-status');
-  var availHint = $('avail-hint');
-  var inpLookup = $('inp-lookup');
-  var btnLookup = $('btn-lookup');
-  var lookupSt  = $('lookup-status');
-
-  var NAME_RE = /^[a-z0-9][a-z0-9_-]{0,28}[a-z0-9]$|^[a-z0-9]$/;
-
-  var checkTimer = null;
-
-  function setStatus(el, type, text) {
-    el.className = 'status ' + type;
-    el.textContent = text;
-  }
-
-  function updateClaimBtn() {
-    btnClaim.disabled = !NAME_RE.test(inpName.value);
-  }
-
-  inpName.addEventListener('input', function() {
-    updateClaimBtn();
-    availHint.className = 'avail-hint';
-    availHint.textContent = '';
-    clearTimeout(checkTimer);
-    var name = inpName.value;
-    if (!NAME_RE.test(name)) return;
-    checkTimer = setTimeout(async function() {
-      try {
-        var r = await fetch('/check?name=' + encodeURIComponent(name));
-        var d = await r.json();
-        if (d.available) {
-          availHint.className = 'avail-hint avail-ok';
-          availHint.textContent = name + '@nostru.net is available';
-        } else {
-          availHint.className = 'avail-hint avail-no';
-          availHint.textContent = name + '@nostru.net is taken or reserved';
-        }
-      } catch (e) { availHint.textContent = ''; }
-    }, 400);
-  });
-
-  async function sha256hex(text) {
-    var bytes = new TextEncoder().encode(text);
-    var buf = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
-  }
-
-  btnClaim.addEventListener('click', async function() {
-    if (!window.nostr) {
-      setStatus(claimSt, 'err', 'You need a Nostr extension, such as Nostru. In Nostru, open Settings, Connected sites, turn on Sign in to websites with Nostru, then reload this page.');
-      return;
-    }
-    btnClaim.disabled = true;
-    setStatus(claimSt, 'info', 'Claiming...');
-    try {
-      var pubkey;
-      try {
-        pubkey = await window.nostr.getPublicKey();
-      } catch (e) {
-        setStatus(claimSt, 'err', (e && e.message) || 'Could not get public key');
-        btnClaim.disabled = false;
-        return;
-      }
-      var body = JSON.stringify({ name: inpName.value, pubkey: pubkey });
-      var payloadHash = await sha256hex(body);
-      var claimUrl = location.origin + '/claim';
-      var eventTemplate = {
-        kind: 27235,
-        created_at: Math.floor(Date.now() / 1000),
-        tags: [['u', claimUrl], ['method', 'POST'], ['payload', payloadHash]],
-        content: '',
-      };
-      var signedEvent;
-      try {
-        signedEvent = await window.nostr.signEvent(eventTemplate);
-      } catch (e) {
-        setStatus(claimSt, 'err', (e && e.message) || 'Signature refused');
-        btnClaim.disabled = false;
-        return;
-      }
-      var r = await fetch('/claim', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Nostr ' + btoa(JSON.stringify(signedEvent)),
-        },
-        body: body,
-      });
-      var d = await r.json();
-      if (r.ok) {
-        setStatus(claimSt, 'ok', 'Claimed! Your identity: ' + d.name + '@nostru.net');
-      } else {
-        setStatus(claimSt, 'err', d.error || 'Something went wrong');
-        btnClaim.disabled = false;
-      }
-    } catch (e) {
-      setStatus(claimSt, 'err', 'Network error');
-      btnClaim.disabled = false;
-    }
-  });
-
-  btnLookup.addEventListener('click', async function() {
-    var name = inpLookup.value.trim();
-    if (!name) return;
-    setStatus(lookupSt, 'info', 'Looking up...');
-    try {
-      var r = await fetch('/.well-known/nostr.json?name=' + encodeURIComponent(name));
-      var d = await r.json();
-      if (r.ok && d.names && d.names[name]) {
-        setStatus(lookupSt, 'ok', name + '@nostru.net -> ' + d.names[name]);
-      } else {
-        setStatus(lookupSt, 'err', name + '@nostru.net is not claimed');
-      }
-    } catch (e) {
-      setStatus(lookupSt, 'err', 'Network error');
-    }
-  });
-})();
-</script>
-
+<footer><div class="wide">
+  <a href="https://github.com/i2dor/nostru">GitHub</a>
+  <a href="https://github.com/i2dor/nostru/releases">All versions</a>
+  <a href="https://github.com/nostr-protocol/nips/blob/master/05.md">NIP-05</a>
+  <a href="/admin">admin@nostru.net</a>
+  <span>No ads, no tracking.</span>
+</div></footer>
+<script src="/assets/site.js"></script>
 </body>
 </html>`;
+}
 
 export async function handleLanding(): Promise<Response> {
-  return new Response(HTML, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
-    },
-  });
+  return new Response(landingHtml(await latestVersion()), { status: 200, headers: { ...PAGE_HEADERS, 'Cache-Control': 'public, max-age=300' } });
 }

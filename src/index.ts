@@ -4,7 +4,12 @@ import { handleClaim } from './handlers/claim';
 import { handleCheck } from './handlers/check';
 import { handleLnurlp } from './handlers/lnurlp';
 import { handleProfile } from './handlers/profile';
+import { SCRIPT_HEADERS } from './lib/safe';
+import { NAME_JS } from './pages/name';
+import { SITE_JS } from './pages/site';
 import type { Env } from './lib/kv';
+
+const SCRIPTS = new Map([['/assets/site.js', SITE_JS], ['/assets/name.js', NAME_JS]]);
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -30,6 +35,8 @@ export default {
     if (paid?.[1]) return handleLnurlp(paid[1]);
     if (url.pathname === '/claim') return handleClaim(request, env);
     if (url.pathname === '/check') return handleCheck(request, env);
+    const script = SCRIPTS.get(url.pathname);
+    if (script) return new Response(script, { headers: SCRIPT_HEADERS });
     if (url.pathname === '/' || url.pathname === '') return handleLanding();
 
     if (/^\/[a-z0-9][a-z0-9_-]{0,29}$/.test(url.pathname)) return handleProfile(request, env);

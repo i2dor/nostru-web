@@ -64,6 +64,17 @@ describe('router', () => {
     expect(mockProfile).toHaveBeenCalledOnce();
   });
 
+  it('serves the scripts of the pages as files', async () => {
+    for (const path of ['/assets/site.js', '/assets/name.js']) {
+      const res = await worker.fetch(req(path), ENV);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toContain('text/javascript');
+      const text = await res.text();
+      expect(() => new Function(text)).not.toThrow();
+    }
+    expect((await worker.fetch(req('/assets/other.js'), ENV)).status).toBe(404);
+  });
+
   it('returns 404 for unknown routes', async () => {
     const res = await worker.fetch(req('/unknown/path'), ENV);
     expect(res.status).toBe(404);
