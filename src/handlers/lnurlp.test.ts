@@ -17,6 +17,7 @@ describe('handleLnurlp', () => {
     const ask = wallet(BLINK);
     const res = await handleLnurlp('Admin');
     expect(ask.mock.calls[0]?.[0]).toBe('https://blink.sv/.well-known/lnurlp/citadela');
+    expect(await (await handleLnurlp('nostru')).text()).toBe(BLINK);
     expect(res.status).toBe(200);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(await res.text()).toBe(BLINK);
@@ -24,7 +25,7 @@ describe('handleLnurlp', () => {
 
   it('knows no other name, and asks nobody about it', async () => {
     const ask = wallet(BLINK);
-    for (const name of ['alice', 'constructor', 'nostru', '']) expect((await handleLnurlp(name)).status).toBe(404);
+    for (const name of ['alice', 'constructor', 'toString', '']) expect((await handleLnurlp(name)).status).toBe(404);
     expect(ask).not.toHaveBeenCalled();
   });
 

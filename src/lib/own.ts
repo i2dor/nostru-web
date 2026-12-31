@@ -11,5 +11,6 @@ export const OWN_NAMES: ReadonlyMap<string, OwnName> = new Map([
   }],
   ['nostru', { // the public profile of Nostru
     pubkey: 'ef6038aef4a5cca6e7816497fbf639a1079645c8fa781c4b1fbe968cb99e93e7', // npub1aasr3th55hx2deupvjtlha3e5yrev3wglfupcjclh6tgewv7j0nsgvglre
+    lightning: 'citadela@blink.sv',
   }],
 ]);
