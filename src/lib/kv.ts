@@ -16,7 +16,19 @@ export async function lookupPubkey(kv: KVNamespace, pubkey: string): Promise<str
   return kv.get(PUBKEY_KEY(pubkey));
 }
 
-export async function claimName(kv: KVNamespace, name: string, pubkey: string): Promise<void> {
+// Kept beside a name, for the badges of the first users: when it was claimed, and whether in Nostru or on the site.
+// It is no part of any answer of the server.
+export interface ClaimNote {
+  at: string; // to the minute, UTC
+  from: 'app' | 'site' | 'other';
+}
+
+export function noteOf(origin: string | null, now = new Date()): ClaimNote {
+  const from = /^(chrome|moz)-extension:\/\//.test(origin ?? '') ? 'app' : origin === 'https://nostru.net' ? 'site' : 'other';
+  return { at: `${now.toISOString().slice(0, 16)}Z`, from };
+}
+
+export async function claimName(kv: KVNamespace, name: string, pubkey: string, note: ClaimNote): Promise<void> {
   const [existingPubkey, existingName] = await Promise.all([
     kv.get(NAME_KEY(name)),
     kv.get(PUBKEY_KEY(pubkey)),
@@ -24,7 +36,7 @@ export async function claimName(kv: KVNamespace, name: string, pubkey: string): 
   if (existingPubkey !== null) throw new ClaimError('name_taken', 'Name is already claimed');
   if (existingName !== null) throw new ClaimError('pubkey_taken', `This pubkey already owns "${existingName}"`, existingName);
   await Promise.all([
-    kv.put(NAME_KEY(name), pubkey),
+    kv.put(NAME_KEY(name), pubkey, { metadata: note }),
     kv.put(PUBKEY_KEY(pubkey), name),
   ]);
 }

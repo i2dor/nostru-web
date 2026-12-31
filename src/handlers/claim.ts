@@ -1,4 +1,4 @@
-import { claimName, releaseName, ClaimError } from '../lib/kv';
+import { claimName, noteOf, releaseName, ClaimError } from '../lib/kv';
 import { validateName, validatePubkey } from '../lib/validate';
 import { verifyNip98 } from '../lib/auth';
 import type { Env } from '../lib/kv';
@@ -71,7 +71,7 @@ export async function handleClaim(request: Request, env: Env): Promise<Response>
   }
 
   try {
-    await claimName(env.NIP05, name, pubkey);
+    await claimName(env.NIP05, name, pubkey, noteOf(request.headers.get('Origin')));
     return new Response(JSON.stringify({ ok: true, name, pubkey }), { status: 200, headers: JSON_HEADERS });
   } catch (err) {
     if (err instanceof ClaimError) {
