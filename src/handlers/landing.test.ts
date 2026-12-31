@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { handleLanding, landingHtml } from './landing';
+import { handleLanding, landingHtml, LAST_BLOCK_ENDS } from './landing';
 import { SITE_JS } from '../pages/site';
 
 const LATEST = { version: '9.8.7', url: 'https://github.com/i2dor/nostru/releases/download/v9.8.7/nostru-9.8.7-chrome.zip', megabytes: '0.8', sha256: 'ab'.repeat(32) };
@@ -40,6 +40,11 @@ describe('the first page', () => {
   it('claims with a signature of the extension, and never asks for a key', () => {
     for (const word of ['window.nostr', 'getPublicKey', 'signEvent', '/claim', '27235']) expect(SITE_JS).toContain(word);
     expect(landingHtml(null)).not.toMatch(/inp-pubkey|type="password"|nsec1/);
+  });
+
+  it('speaks of the badge Last Block 2026 only while a name still brings it', () => {
+    expect(landingHtml(null, LAST_BLOCK_ENDS - 1)).toContain('before January 1, 12:00 UTC');
+    expect(landingHtml(null, LAST_BLOCK_ENDS)).not.toMatch(/Last Block|January/);
   });
 
   it('says what happens on Remove, and says nothing that is not so', () => {

@@ -1,6 +1,9 @@
 import { latestVersion, RELEASES, type Latest } from '../lib/latest';
 import { PAGE_HEADERS } from '../lib/safe';
 
+// When it is 2027 everywhere: until then a claimed name brings the badge Last Block 2026
+export const LAST_BLOCK_ENDS = Date.UTC(2027, 0, 1, 12);
+
 const STYLE = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
 :root{color-scheme:dark;--bg:#0d0d0f;--raised:#18181b;--line:#2a2a30;--text:#e9e9ec;--soft:#a5a5ae;--accent:#a78bfa;--fill:#6d28d9;--good:#4ade80;--bad:#f87171;
@@ -11,7 +14,7 @@ a{color:var(--accent);text-underline-offset:3px}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wide{width:min(1080px,100% - 2.5rem);margin-inline:auto}
 header .wide{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;padding-block:1.1rem}
-.logo{font:700 1.15rem var(--mono);color:var(--accent);letter-spacing:-.02em;margin-right:auto}
+.logo{font:700 1.15rem var(--mono);color:var(--accent);letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:.6rem}
 nav{display:flex;flex-wrap:wrap;gap:0 1.25rem}
 nav a{color:var(--soft);text-decoration:none;font-size:.95rem;padding:.5rem 0}
 nav a:hover{color:var(--text)}
@@ -53,13 +56,15 @@ ol li::marker{color:var(--accent);font-weight:700}
 .two p{margin-top:.8rem;max-width:36rem}
 code{font:.88em var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:5px;padding:.1em .4em;overflow-wrap:anywhere}
 .sum{display:block;margin-top:.35rem;font:.8rem/1.5 var(--mono);color:var(--soft);overflow-wrap:anywhere}
+.badge{border:1px solid var(--accent);border-radius:10px;padding:.7rem 1rem}
 .never{border:1px solid #7f3b3b;border-radius:10px;padding:.9rem 1.1rem;margin-top:1.4rem}
 label{display:block;margin-bottom:.4rem;font-weight:600}
 .row{display:flex;gap:.6rem}
 .field{flex:1;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding-right:.8rem}
 .field:focus-within{border-color:var(--accent)}
-.field span{color:var(--soft);font:.92rem var(--mono)}
-input{width:100%;min-height:44px;border:0;background:none;color:var(--text);font:1rem var(--mono);padding:.6rem .3rem .6rem .8rem;outline:none}
+.field span{flex:none;color:var(--soft);font:.92rem var(--mono)}
+input{width:100%;min-height:44px;border:0;background:none;color:var(--text);font:1rem var(--mono);padding:.6rem .3rem .6rem .8rem}
+.field input:focus-visible{outline:none}
 form,.ask{margin-top:1.5rem}
 .hint{min-height:1.6rem;margin-top:.35rem;font-size:.9rem}
 .good{color:var(--good)}.bad{color:var(--bad)}
@@ -79,7 +84,7 @@ footer a{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 `;
 
-export function landingHtml(latest: Latest | null): string {
+export function landingHtml(latest: Latest | null, now = Date.now()): string {
   const download = latest
     ? `<a class="btn" href="${latest.url}">Download Nostru ${latest.version}</a>`
     : `<a class="btn" href="${RELEASES}">Download the newest version</a>`;
@@ -88,6 +93,8 @@ export function landingHtml(latest: Latest | null): string {
       ? ` Its SHA-256, if you want to check it: <span class="sum">${latest.sha256}</span>`
       : ` Its SHA-256 is <a href="${RELEASES}">on the page of the version</a>.`}</p>`
     : `<p class="small">On that page, take the file that ends in <code>-chrome.zip</code>. Its SHA-256 stands next to it.</p>`;
+  const badge = now < LAST_BLOCK_ENDS
+    ? '\n    <p class="badge"><strong>Claim yours before January 1, 12:00 UTC</strong>, and the badge Last Block 2026 is yours too. Badges go out in January.</p>' : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -95,11 +102,15 @@ export function landingHtml(latest: Latest | null): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nostru, a Nostr client that lives in your browser</title>
 <meta name="description" content="Nostru is a free Chrome extension for Nostr: feed, private messages, comments on any web page, lives, zaps. With a free name@nostru.net.">
+<meta property="og:title" content="Nostru, a Nostr client that lives in your browser">
+<meta property="og:description" content="A free Chrome extension. Read and post, write privately, talk about the web page in front of you, go live, send zaps.">
+<meta property="og:url" content="https://nostru.net/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <style>${STYLE}</style>
 </head>
 <body>
 <header><div class="wide">
-  <span class="logo">nostru.net</span>
+  <span class="logo"><img src="/assets/icon.svg" width="28" height="28" alt="">nostru.net</span>
   <nav><a href="#install">Install</a><a href="#claim">Get a name</a><a href="#privacy">Privacy</a><a href="https://github.com/i2dor/nostru">GitHub</a></nav>
 </div></header>
 
@@ -156,7 +167,7 @@ export function landingHtml(latest: Latest | null): string {
 <section class="band" id="claim"><div class="wide two">
   <div>
     <h2>A free name@nostru.net</h2>
-    <p>An address that people can remember, instead of a long key. It works in every Nostr app that knows NIP-05.</p>
+    <p>An address that people can remember, instead of a long key. It works in every Nostr app that knows NIP-05.</p>${badge}
     <p>In Nostru, claim it right in your profile. With another Nostr extension, claim it here: the extension signs, and there is no email and no account.</p>
     <div class="ask">
       <label for="inp-name">The name you want</label>

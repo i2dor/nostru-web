@@ -72,6 +72,9 @@ describe('router', () => {
       const text = await res.text();
       expect(() => new Function(text)).not.toThrow();
     }
+    const icon = await worker.fetch(req('/assets/icon.svg'), ENV);
+    expect(icon.headers.get('Content-Type')).toBe('image/svg+xml');
+    expect(await icon.text()).toMatch(/^<svg [^]*<\/svg>$/);
     expect((await worker.fetch(req('/assets/other.js'), ENV)).status).toBe(404);
   });
 

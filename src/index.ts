@@ -4,7 +4,8 @@ import { handleClaim } from './handlers/claim';
 import { handleCheck } from './handlers/check';
 import { handleLnurlp } from './handlers/lnurlp';
 import { handleProfile } from './handlers/profile';
-import { SCRIPT_HEADERS } from './lib/safe';
+import { ICON_HEADERS, SCRIPT_HEADERS } from './lib/safe';
+import { ICON_SVG } from './pages/icon';
 import { NAME_JS } from './pages/name';
 import { SITE_JS } from './pages/site';
 import type { Env } from './lib/kv';
@@ -37,6 +38,7 @@ export default {
     if (url.pathname === '/check') return handleCheck(request, env);
     const script = SCRIPTS.get(url.pathname);
     if (script) return new Response(script, { headers: SCRIPT_HEADERS });
+    if (url.pathname === '/assets/icon.svg') return new Response(ICON_SVG, { headers: ICON_HEADERS });
     if (url.pathname === '/' || url.pathname === '') return handleLanding();
 
     if (/^\/[a-z0-9][a-z0-9_-]{0,29}$/.test(url.pathname)) return handleProfile(request, env);
