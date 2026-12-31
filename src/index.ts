@@ -2,6 +2,7 @@ import { handleLanding } from './handlers/landing';
 import { handleNip05 } from './handlers/nip05';
 import { handleClaim } from './handlers/claim';
 import { handleCheck } from './handlers/check';
+import { handleLnurlp } from './handlers/lnurlp';
 import { handleProfile } from './handlers/profile';
 import type { Env } from './lib/kv';
 
@@ -25,6 +26,8 @@ export default {
     }
 
     if (url.pathname === '/.well-known/nostr.json') return handleNip05(request, env);
+    const paid = url.pathname.match(/^\/\.well-known\/lnurlp\/([a-z0-9_-]{1,30})$/i);
+    if (paid?.[1]) return handleLnurlp(paid[1]);
     if (url.pathname === '/claim') return handleClaim(request, env);
     if (url.pathname === '/check') return handleCheck(request, env);
     if (url.pathname === '/' || url.pathname === '') return handleLanding();

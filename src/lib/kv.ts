@@ -1,3 +1,5 @@
+import { OWN_NAMES } from './own';
+
 export interface Env {
   NIP05: KVNamespace;
   CLAIM_LIMIT?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
@@ -7,7 +9,7 @@ const NAME_KEY = (name: string) => `name:${name}`;
 const PUBKEY_KEY = (pubkey: string) => `pubkey:${pubkey}`;
 
 export async function lookupName(kv: KVNamespace, name: string): Promise<string | null> {
-  return kv.get(NAME_KEY(name));
+  return OWN_NAMES.get(name)?.pubkey ?? kv.get(NAME_KEY(name));
 }
 
 export async function lookupPubkey(kv: KVNamespace, pubkey: string): Promise<string | null> {
